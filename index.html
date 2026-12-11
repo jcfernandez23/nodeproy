@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Node.js | Arquitectura, Entorno e Implementación — Tecnología 2</title>
+  <!-- Bootstrap 5.3 CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <!-- Bootstrap Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --node-green: #22c55e;
+      --node-dark: #0b1120;
+      --node-slate: #1e293b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Navbar */
+    .navbar-blur {
+      backdrop-filter: blur(12px);
+      background-color: rgba(11, 17, 32, 0.92) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Hero Section */
+    .hero-banner {
+      background: radial-gradient(circle at top right, #14532d 0%, #0f172a 45%, #090d16 100%);
+      color: #f8fafc;
+      padding: 6rem 0 5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-badge {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .glass-terminal {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 1rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
+
+    .terminal-dots span {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .section-block {
+      padding: 5rem 0;
+    }
+
+    .section-subtitle {
+      letter-spacing: 0.08em;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .hover-lift {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hover-lift:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .timeline-card {
+      border-left: 4px solid #198754;
+    }
+
+    .code-window {
+      background-color: #0d1117;
+      color: #e6edf3;
+      border-radius: 0.75rem;
+      border: 1px solid #30363d;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR STICKY -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-blur sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+        <span class="badge bg-success text-dark fw-bolder px-2 py-1">JS</span>
+        <span>Node.js <span class="text-success fw-normal">Docs &amp; Lab</span></span>
+      </a>
+
+      <button
+        class="navbar-toggler border-0"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navbarPrincipal"
+        aria-controls="navbarPrincipal"
+        aria-expanded="false"
+        aria-label="Alternar navegación"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarPrincipal">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#arquitectura">Arquitectura</a></li>
+          <li class="nav-item"><a class="nav-link" href="#historia">Historia &amp; Novedades</a></li>
+          <li class="nav-item"><a class="nav-link" href="#instalacion">Requerimientos &amp; Setup</a></li>
+          <li class="nav-item"><a class="nav-link" href="#aplicaciones">Aplicaciones</a></li>
+          <li class="nav-item"><a class="nav-link" href="#laboratorio">Lab API</a></li>
+          <li class="nav-item"><a class="nav-link" href="#equipo">Equipo</a></li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <span id="badgeEstadoNav" class="badge rounded-pill text-bg-secondary d-flex align-items-center gap-2 px-3 py-2">
+            <span id="dotEstado" class="status-dot bg-warning"></span>
+            <span id="textoEstadoNav">Verificando...</span>
+          </span>
+          <button id="btnTema" class="btn btn-outline-light btn-sm" title="Cambiar modo claro/oscuro">
+            <i id="iconoTema" class="bi bi-moon-stars-fill"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <header class="hero-banner">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill hero-badge mb-3">
+            <i class="bi bi-cpu-fill"></i>
+            <span class="small fw-semibold">Tecnología 2 • Ingeniería de Sistemas • UBI</span>
+          </div>
+
+          <h1 class="display-4 fw-bold lh-sm mb-3">
+            JavaScript de Alto Rendimiento en el <span class="text-success">Lado del Servidor</span>
+          </h1>
+
+          <p class="lead text-secondary mb-4">
+            Entorno de ejecución multiplataforma impulsado por el motor <strong>V8 de Google</strong> y
+            <strong>libuv</strong>, diseñado para construir aplicaciones de red escalables con
+            entrada y salida asíncrona no bloqueante.
+          </p>
+
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            <a href="#laboratorio" class="btn btn-success btn-lg px-4 fw-semibold">
+              <i class="bi bi-terminal-fill me-2"></i>Probar Servidor en Vivo
+            </a>
+            <button
+              type="button"
+              class="btn btn-outline-light btn-lg px-4"
+              data-bs-toggle="modal"
+              data-bs-target="#modalFichaTecnica"
+            >
+              <i class="bi bi-file-earmark-text me-2"></i>Ficha del Proyecto
+            </button>
+          </div>
+
+          <!-- Métricas rápidas -->
+          <div class="row g-3 pt-2">
+            <div class="col-4">
+              <div class="border-start border-success border-3 ps-3">
+                <h4 class="fw-bold mb-0 text-white">V8 + libuv</h4>
+                <small class="text-secondary">Motor &amp; Event Loop</small>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="border-start border-success border-3 ps-3">
+                <h4 class="fw-bold mb-0 text-white">Non-Blocking</h4>
+                <small class="text-secondary">I/O Asíncrono</small>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="border-start border-success border-3 ps-3">
+                <h4 class="fw-bold mb-0 text-white">+2.5M</h4>
+                <small class="text-secondary">Paquetes en npm</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consola interactiva en el Hero -->
+        <div class="col-lg-5">
+          <div class="glass-terminal p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+              <div class="terminal-dots">
+                <span class="bg-danger"></span>
+                <span class="bg-warning"></span>
+                <span class="bg-success"></span>
+              </div>
+              <span class="small text-secondary font-monospace">node server.js — GET /api/info</span>
+            </div>
+
+            <p class="small text-light mb-3">
+              Consulta la telemetría en tiempo real de tu servidor local <code>Node.js</code>:
+            </p>
+
+            <div class="d-flex gap-2 mb-3">
+              <button id="btnConsultarHero" class="btn btn-success btn-sm fw-semibold">
+                <i class="bi bi-play-fill me-1"></i>Ejecutar Consulta
+              </button>
+              <button id="btnCopiarJson" class="btn btn-outline-secondary btn-sm text-light">
+                <i class="bi bi-clipboard me-1"></i>Copiar JSON
+              </button>
+            </div>
+
+            <pre class="bg-black text-success p-3 rounded-3 mb-0 small font-monospace" style="max-height: 250px; overflow-y: auto;"><code id="salidaHero">{
+  "mensaje": "Haz clic en 'Ejecutar Consulta' para conectar con server.js"
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECCIÓN 1: ARQUITECTURA INTERNA (TABS BOOTSTRAP) -->
+  <section id="arquitectura" class="section-block">
+    <div class="container">
+      <div class="text-center max-w-75 mx-auto mb-5">
+        <span class="section-subtitle text-success">Fundamentos Técnicos</span>
+        <h2 class="display-6 fw-bold mt-1">¿Cómo funciona Node.js por dentro?</h2>
+        <p class="text-body-secondary">
+          A diferencia de los servidores tradicionales que crean un hilo por cada conexión, Node.js
+          opera sobre un bucle de eventos de un solo hilo respaldado por C++.
+        </p>
+      </div>
+
+      <!-- Pestañas de Arquitectura -->
+      <ul class="nav nav-pills justify-content-center mb-4 gap-2" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active px-4" id="tab-v8" data-bs-toggle="pill" data-bs-target="#pane-v8" type="button">
+            <i class="bi bi-lightning-charge-fill me-2"></i>Motor V8
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link px-4" id="tab-libuv" data-bs-toggle="pill" data-bs-target="#pane-libuv" type="button">
+            <i class="bi bi-arrow-repeat me-2"></i>libuv &amp; Event Loop
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link px-4" id="tab-comparativa" data-bs-toggle="pill" data-bs-target="#pane-comparativa" type="button">
+            <i class="bi bi-bar-chart-steps me-2"></i>Bloqueante vs No Bloqueante
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="pills-tabContent">
+        <!-- Tab 1 -->
+        <div class="tab-pane fade show active" id="pane-v8">
+          <div class="card border-0 shadow-sm p-4">
+            <div class="row align-items-center g-4">
+              <div class="col-md-7">
+                <h4 class="fw-bold text-success">Compilación JIT con Google V8</h4>
+                <p>
+                  Escrito en C++, el motor V8 traduce el código JavaScript directamente a
+                  <strong>código máquina nativo</strong> mediante compilación Just-In-Time (JIT),
+                  eliminando la lentitud de los intérpretes tradicionales.
+                </p>
+                <ul class="list-group list-group-flush">
+                  <li class="list-group-item bg-transparent px-0">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Gestión automática de memoria mediante recolección de basura generacional (Garbage Collector).
+                  </li>
+                  <li class="list-group-item bg-transparent px-0">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Ejecución fuera del navegador con acceso directo al sistema de archivos y red.
+                  </li>
+                </ul>
+              </div>
+              <div class="col-md-5">
+                <div class="code-window p-3 font-monospace small">
+                  <div class="text-secondary mb-2">// Código JS compilado a código máquina</div>
+                  <span class="text-info">const</span> os = <span class="text-warning">require</span>(<span class="text-success">'os'</span>);<br/>
+                  console.<span class="text-warning">log</span>(<span class="text-success">'Arquitectura:'</span>, os.arch());<br/>
+                  console.<span class="text-warning">log</span>(<span class="text-success">'Núcleos CPU:'</span>, os.cpus().length);
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2 -->
+        <div class="tab-pane fade" id="pane-libuv">
+          <div class="card border-0 shadow-sm p-4">
+            <div class="row align-items-center g-4">
+              <div class="col-md-7">
+                <h4 class="fw-bold text-success">El Bucle de Eventos (Event Loop) y libuv</h4>
+                <p>
+                  <strong>libuv</strong> es una librería multiplataforma en C que proporciona el
+                  bucle de eventos y un grupo de hilos secundarios (<em>Worker Pool</em>) para
+                  delegar operaciones pesadas de disco, DNS o criptografía.
+                </p>
+                <div class="alert alert-success mb-0">
+                  <i class="bi bi-info-circle-fill me-2"></i>
+                  Mientras una consulta a base de datos o archivo se resuelve en segundo plano, el
+                  hilo principal sigue atendiendo miles de peticiones entrantes.
+                </div>
+              </div>
+              <div class="col-md-5">
+                <div class="p-3 bg-body-tertiary rounded-3 border">
+                  <h6 class="fw-bold mb-3">Flujo de una Petición</h6>
+                  <div class="d-flex flex-column gap-2 small">
+                    <div class="p-2 bg-success text-white rounded">1. Cliente envía petición HTTP</div>
+                    <div class="p-2 bg-dark text-white rounded">2. Event Loop registra el Callback</div>
+                    <div class="p-2 bg-secondary text-white rounded">3. libuv procesa E/S sin bloquear</div>
+                    <div class="p-2 bg-success-subtle text-success-emphasis border border-success rounded">4. Respuesta enviada al cliente</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3 -->
+        <div class="tab-pane fade" id="pane-comparativa">
+          <div class="card border-0 shadow-sm p-4">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                  <tr>
+                    <th>Criterio</th>
+                    <th>Modelo Tradicional (Multihilo Sincrónico)</th>
+                    <th>Modelo Node.js (Event-Driven Asíncrono)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="fw-semibold">Manejo de conexiones</td>
+                    <td>Crea un hilo nuevo por cada usuario conectado.</td>
+                    <td>Un solo hilo principal gestiona miles de eventos concurrentes.</td>
+                  </tr>
+                  <tr>
+                    <td class="fw-semibold">Consumo de RAM</td>
+                    <td>Alto overhead por reserva de pila en cada hilo.</td>
+                    <td>Bajo consumo de memoria incluso bajo alta concurrencia.</td>
+                  </tr>
+                  <tr>
+                    <td class="fw-semibold">Lenguaje Full-Stack</td>
+                    <td>Requiere distintos lenguajes en frontend y backend.</td>
+                    <td>JavaScript / TypeScript unificado en cliente y servidor.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 2: BLOQUE 1 - HISTORIA Y ACTUALIDAD -->
+  <section id="historia" class="section-block bg-body-tertiary">
+    <div class="container">
+      <div class="mb-5">
+        <span class="section-subtitle text-success">Bloque 1 del Informe</span>
+        <h2 class="display-6 fw-bold mt-1">Historia, Evolución y Novedades Actuales</h2>
+      </div>
+
+      <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm timeline-card hover-lift">
+            <div class="card-body">
+              <span class="badge text-bg-success mb-2">2009</span>
+              <h5 class="card-title fw-bold">Nacimiento en JSConf</h5>
+              <p class="card-text small text-body-secondary">
+                Ryan Dahl presenta Node.js como alternativa al bloqueo de conexiones simultáneas en
+                servidores web tradicionales.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm timeline-card hover-lift">
+            <div class="card-body">
+              <span class="badge text-bg-success mb-2">2010</span>
+              <h5 class="card-title fw-bold">Lanzamiento de npm</h5>
+              <p class="card-text small text-body-secondary">
+                Isaac Z. Schlueter crea el gestor de paquetes <strong>npm</strong>, impulsando la
+                reutilización modular de código abierto.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm timeline-card hover-lift">
+            <div class="card-body">
+              <span class="badge text-bg-success mb-2">2015–2019</span>
+              <h5 class="card-title fw-bold">Fusión y OpenJS</h5>
+              <p class="card-text small text-body-secondary">
+                Tras la bifurcación con io.js, el proyecto se reúne y pasa a ser gobernado por la
+                <strong>OpenJS Foundation</strong> con lanzamientos LTS.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm timeline-card hover-lift">
+            <div class="card-body">
+              <span class="badge text-bg-success mb-2">Actualidad</span>
+              <h5 class="card-title fw-bold">Modernización Nativa</h5>
+              <p class="card-text small text-body-secondary">
+                Soporte nativo para TypeScript, cliente <code>fetch</code> integrado, WebSockets,
+                <code>node --watch</code> y modelo de permisos.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Novedades destacadas en tarjetas -->
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="p-4 rounded-4 bg-body border shadow-sm h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="icon-box bg-success-subtle text-success">
+                <i class="bi bi-stars"></i>
+              </div>
+              <h5 class="fw-bold mb-0">Características Modernas sin Dependencias</h5>
+            </div>
+            <p class="text-body-secondary small mb-3">
+              Las versiones recientes redujeron la necesidad de instalar librerías externas para
+              tareas cotidianas:
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge rounded-pill text-bg-dark">fetch() nativo</span>
+              <span class="badge rounded-pill text-bg-dark">node:test runner</span>
+              <span class="badge rounded-pill text-bg-dark">node --watch</span>
+              <span class="badge rounded-pill text-bg-dark">Ejecución TypeScript</span>
+              <span class="badge rounded-pill text-bg-dark">Web Crypto API</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="p-4 rounded-4 bg-body border shadow-sm h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="icon-box bg-primary-subtle text-primary">
+                <i class="bi bi-shield-check"></i>
+              </div>
+              <h5 class="fw-bold mb-0">Ciclo de Versiones LTS vs Current</h5>
+            </div>
+            <p class="text-body-secondary small mb-0">
+              Las versiones con numeración <strong>par</strong> pasan a estado <strong>LTS (Long Term Support)</strong>,
+              garantizando 30 meses de parches críticos de seguridad y estabilidad para entornos
+              empresariales y académicos.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 3: BLOQUE 2 - REQUERIMIENTOS E INSTALACIÓN -->
+  <section id="instalacion" class="section-block">
+    <div class="container">
+      <div class="mb-5">
+        <span class="section-subtitle text-success">Bloque 2 del Informe</span>
+        <h2 class="display-6 fw-bold mt-1">Requerimientos e Instalación Paso a Paso</h2>
+      </div>
+
+      <div class="row g-4">
+        <!-- Tabla de Requerimientos -->
+        <div class="col-lg-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-dark text-white fw-semibold py-3">
+              <i class="bi bi-pc-display-horizontal text-success me-2"></i>Especificaciones de Hardware y Software
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-striped mb-0 align-middle">
+                  <thead>
+                    <tr>
+                      <th>Recurso</th>
+                      <th>Mínimo</th>
+                      <th>Recomendado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="fw-semibold">Sistema Operativo</td>
+                      <td>Windows 10/11, Linux, macOS</td>
+                      <td>SO x64 actualizado</td>
+                    </tr>
+                    <tr>
+                      <td class="fw-semibold">Procesador</td>
+                      <td>CPU x64 de 1 núcleo (1.6 GHz)</td>
+                      <td>Multinúcleo x64 / ARM64</td>
+                    </tr>
+                    <tr>
+                      <td class="fw-semibold">Memoria RAM</td>
+                      <td>2 GB</td>
+                      <td>8 GB o superior</td>
+                    </tr>
+                    <tr>
+                      <td class="fw-semibold">Almacenamiento</td>
+                      <td>500 MB libres</td>
+                      <td>SSD con 2 GB+ libres</td>
+                    </tr>
+                    <tr>
+                      <td class="fw-semibold">Herramientas</td>
+                      <td>Terminal (CMD / Bash)</td>
+                      <td>VS Code + Git + Navegador</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion de Instalación -->
+        <div class="col-lg-6">
+          <div class="accordion shadow-sm" id="accordionInstalacion">
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#paso1">
+                  Paso 1: Descargar e instalar la rama LTS oficial
+                </button>
+              </h2>
+              <div id="paso1" class="accordion-collapse collapse show" data-bs-parent="#accordionInstalacion">
+                <div class="accordion-body small">
+                  Ingresa a <code>https://nodejs.org</code>, descarga el instalador <strong>LTS (.msi en Windows)</strong>
+                  y ejecútalo manteniendo activada la opción <em>Add to PATH</em> para habilitar los
+                  comandos globales en la consola.
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#paso2">
+                  Paso 2: Verificar instalación en CMD o PowerShell
+                </button>
+              </h2>
+              <div id="paso2" class="accordion-collapse collapse" data-bs-parent="#accordionInstalacion">
+                <div class="accordion-body">
+                  <pre class="code-window p-3 mb-0 small"><code>node -v
+npm -v</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#paso3">
+                  Paso 3: Inicializar proyecto y ejecutar el servidor
+                </button>
+              </h2>
+              <div id="paso3" class="accordion-collapse collapse" data-bs-parent="#accordionInstalacion">
+                <div class="accordion-body">
+                  <pre class="code-window p-3 mb-0 small"><code>mkdir nodeproy
+cd nodeproy
+npm init -y
+node server.js</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 4: BLOQUE 3 - APLICACIONES PRÁCTICAS -->
+  <section id="aplicaciones" class="section-block bg-body-tertiary">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="section-subtitle text-success">Bloque 3 del Informe</span>
+        <h2 class="display-6 fw-bold mt-1">Aplicaciones Prácticas en la Industria</h2>
+        <p class="text-body-secondary">
+          Empresas como Netflix, PayPal, LinkedIn, Uber y NASA utilizan Node.js en producción.
+        </p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm hover-lift">
+            <div class="card-body p-4">
+              <div class="icon-box bg-success-subtle text-success mb-3">
+                <i class="bi bi-hdd-network-fill"></i>
+              </div>
+              <h5 class="fw-bold">APIs REST y GraphQL</h5>
+              <p class="small text-body-secondary mb-0">
+                Orquestación de microservicios y backends rápidos que conectan aplicaciones web
+                y móviles mediante intercambio ligero de JSON.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm hover-lift">
+            <div class="card-body p-4">
+              <div class="icon-box bg-info-subtle text-info mb-3">
+                <i class="bi bi-chat-dots-fill"></i>
+              </div>
+              <h5 class="fw-bold">Tiempo Real y Sockets</h5>
+              <p class="small text-body-secondary mb-0">
+                Mensajería instantánea, pizarras colaborativas, monitoreo en vivo y notificaciones
+                push bidireccionales mediante WebSockets.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm hover-lift">
+            <div class="card-body p-4">
+              <div class="icon-box bg-warning-subtle text-warning mb-3">
+                <i class="bi bi-collection-play-fill"></i>
+              </div>
+              <h5 class="fw-bold">Streaming de Datos</h5>
+              <p class="small text-body-secondary mb-0">
+                Transmisión de audio, video y carga de archivos grandes procesados por fragmentos
+                (<em>chunks</em>) sin saturar la memoria del servidor.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+          <div class="card h-100 border-0 shadow-sm hover-lift">
+            <div class="card-body p-4">
+              <div class="icon-box bg-danger-subtle text-danger mb-3">
+                <i class="bi bi-terminal-split"></i>
+              </div>
+              <h5 class="fw-bold">CLI, IoT y Automatización</h5>
+              <p class="small text-body-secondary mb-0">
+                Herramientas de línea de comandos, empaquetadores frontend (Vite, Webpack) y
+                pasarelas ligeras para sensores de Internet de las Cosas.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 5: LABORATORIO INTERACTIVO DE PETICIONES A NODE.JS -->
+  <section id="laboratorio" class="section-block">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-5">
+          <span class="section-subtitle text-success">Demostración Práctica</span>
+          <h2 class="fw-bold mt-1">Simulador de Petición POST a Node.js</h2>
+          <p class="text-body-secondary">
+            Envía datos desde este formulario Bootstrap hacia la ruta <code>/api/simular</code> de
+            tu archivo <code>server.js</code> para observar cómo Node.js recibe el cuerpo de la
+            petición por eventos (<code>data</code> y <code>end</code>) y responde sin bloquearse.
+          </p>
+
+          <form id="formSimulador" class="card border-0 shadow-sm p-4">
+            <div class="mb-3">
+              <label for="inputEstudiante" class="form-label fw-semibold">Nombre del Expositor</label>
+              <input
+                type="text"
+                class="form-control"
+                id="inputEstudiante"
+                placeholder="Ej. Jose Carlos Fernandez"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="selectBloque" class="form-label fw-semibold">Bloque Temático</label>
+              <select class="form-select" id="selectBloque">
+                <option value="Bloque 1: Historia y Actualidad">Bloque 1: Historia y Actualidad</option>
+                <option value="Bloque 2: Requerimientos e Instalación">Bloque 2: Requerimientos e Instalación</option>
+                <option value="Bloque 3: Aplicaciones Prácticas">Bloque 3: Aplicaciones Prácticas</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100 fw-semibold">
+              <i class="bi bi-send-fill me-2"></i>Enviar Petición POST a server.js
+            </button>
+          </form>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card bg-dark text-white border-0 shadow-lg">
+            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
+              <span class="font-monospace small text-success">
+                <i class="bi bi-broadcast me-2"></i>Respuesta del Servidor Node.js
+              </span>
+              <span id="badgeTiempoRespuesta" class="badge bg-success-subtle text-success">Listo</span>
+            </div>
+            <div class="card-body">
+              <pre class="bg-black text-info p-4 rounded-3 mb-0 font-monospace small" style="min-height: 260px;"><code id="salidaSimulador">// Completa el formulario y presiona "Enviar Petición POST"
+// para ver la respuesta JSON procesada por Node.js.</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 6: EQUIPO DE EXPOSICIÓN -->
+  <section id="equipo" class="section-block bg-body-tertiary">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="section-subtitle text-success">Universidad Boliviana de Informática — La Paz</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-dark text-light py-5 border-top border-secondary border-opacity-25">
+    <div class="container">
+      <div class="row align-items-center g-3">
+        <div class="col-md-8">
+          <h6 class="fw-bold text-success mb-1">Proyecto Académico: Node.js &amp; Bootstrap 5</h6>
+          <p class="small text-secondary mb-0">
+            Asignatura: Tecnología 2 • Carrera de Ingeniería de Sistemas • Universidad Boliviana de Informática (La Paz)
+          </p>
+        </div>
+        <div class="col-md-4 text-md-end">
+          <a href="#" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-arrow-up-circle me-1"></i>Volver arriba
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL FICHA TÉCNICA -->
+  <div class="modal fade" id="modalFichaTecnica" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title"><i class="bi bi-journal-code text-success me-2"></i>Ficha Técnica del Entregable</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item"><strong>Backend:</strong> Servidor HTTP nativo en Node.js (<code>server.js</code>)</li>
+            <li class="list-group-item"><strong>Frontend:</strong> HTML5 + CSS3 + Bootstrap 5.3 + Bootstrap Icons</li>
+            <li class="list-group-item"><strong>Endpoints activos:</strong> <code>GET /api/info</code> y <code>POST /api/simular</code></li>
+            <li class="list-group-item"><strong>Compatibilidad:</strong> Ejecución local en Node.js y despliegue estático en GitHub Pages</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toastAviso" class="toast align-items-center text-bg-success border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body fw-semibold" id="toastTexto">Operación completada.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Lógica de interacción con Node.js y Bootstrap -->
+  <script>
+    const toastEl = document.getElementById("toastAviso");
+    const toastTexto = document.getElementById("toastTexto");
+    const toast = new bootstrap.Toast(toastEl);
+
+    function mostrarToast(mensaje) {
+      toastTexto.textContent = mensaje;
+      toast.show();
+    }
+
+    // 1. Verificar estado del servidor al cargar
+    async function consultarApiInfo(mostrarNotificacion = false) {
+      const salidaHero = document.getElementById("salidaHero");
+      const dotEstado = document.getElementById("dotEstado");
+      const textoEstadoNav = document.getElementById("textoEstadoNav");
+      const badgeEstadoNav = document.getElementById("badgeEstadoNav");
+
+      try {
+        const res = await fetch("/api/info");
+        if (!res.ok) throw new Error("Sin servidor activo");
+        const data = await res.json();
+
+        salidaHero.textContent = JSON.stringify(data, null, 2);
+        dotEstado.className = "status-dot bg-success";
+        badgeEstadoNav.className = "badge rounded-pill text-bg-dark border border-success d-flex align-items-center gap-2 px-3 py-2";
+        textoEstadoNav.textContent = `Node ${data.versionNode} Online`;
+
+        if (mostrarNotificacion) mostrarToast("Conectado a server.js correctamente");
+      } catch (error) {
+        salidaHero.textContent = JSON.stringify(
+          {
+            modo: "Vista Estática (GitHub Pages / Archivo Local)",
+            instruccion: "Ejecuta 'node server.js' en tu terminal para activar /api/info"
+          },
+          null,
+          2
+        );
+        dotEstado.className = "status-dot bg-warning";
+        textoEstadoNav.textContent = "Modo Estático";
+        if (mostrarNotificacion) mostrarToast("Mostrando modo estático (inicia node server.js para API en vivo)");
+      }
+    }
+
+    document.getElementById("btnConsultarHero").addEventListener("click", () => {
+      consultarApiInfo(true);
+    });
+
+    document.getElementById("btnCopiarJson").addEventListener("click", () => {
+      const texto = document.getElementById("salidaHero").textContent;
+      navigator.clipboard.writeText(texto);
+      mostrarToast("JSON copiado al portapapeles");
+    });
+
+    // 2. Simulador POST hacia /api/simular
+    document.getElementById("formSimulador").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const estudiante = document.getElementById("inputEstudiante").value;
+      const bloque = document.getElementById("selectBloque").value;
+      const salidaSimulador = document.getElementById("salidaSimulador");
+      const badgeTiempo = document.getElementById("badgeTiempoRespuesta");
+
+      const t0 = performance.now();
+      badgeTiempo.textContent = "Procesando...";
+
+      try {
+        const res = await fetch("/api/simular", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estudiante, bloque })
+        });
+        if (!res.ok) throw new Error("Error en API");
+        const data = await res.json();
+        const ms = Math.round(performance.now() - t0);
+
+        salidaSimulador.textContent = JSON.stringify(data, null, 2);
+        badgeTiempo.textContent = `200 OK (${ms} ms)`;
+        mostrarToast("Petición POST procesada por Node.js");
+      } catch (err) {
+        salidaSimulador.textContent = JSON.stringify(
+          {
+            simulacionLocal: true,
+            datosEnviados: { estudiante, bloque },
+            nota: "Inicia 'node server.js' para procesar esta petición desde el backend real."
+          },
+          null,
+          2
+        );
+        badgeTiempo.textContent = "Simulado";
+      }
+    });
+
+    // 3. Cambio de Tema Claro / Oscuro de Bootstrap 5.3
+    const btnTema = document.getElementById("btnTema");
+    const iconoTema = document.getElementById("iconoTema");
+
+    btnTema.addEventListener("click", () => {
+      const html = document.documentElement;
+      const actual = html.getAttribute("data-bs-theme");
+      const nuevo = actual === "light" ? "dark" : "light";
+      html.setAttribute("data-bs-theme", nuevo);
+      iconoTema.className = nuevo === "light" ? "bi bi-moon-stars-fill" : "bi bi-sun-fill";
+    });
+
+    // Consulta inicial automática
+    consultarApiInfo(false);
+  </script>
+</body>
+</html>
